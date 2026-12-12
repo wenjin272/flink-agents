@@ -16,9 +16,12 @@
 # limitations under the License.
 #################################################################################
 import json
+import os
 import subprocess
+from functools import cache
 from pathlib import Path
 
+import pytest
 from ollama import Client
 
 current_dir = Path(__file__).parent
@@ -111,30 +114,27 @@ def assert_tool_invoked(invocations: list[dict], name: str, arguments: dict) -> 
     raise AssertionError(message)
 
 
-def pull_model(ollama_model: str) -> Client:
-    """Run ollama pull ollama_model."""
+def require_ollama_model(model: str) -> None:
+    """Prepare each model once per pytest process, after selection and skip checks."""
+    name = model if ":" in model.rsplit("/", 1)[-1] else f"{model}:latest"
     try:
-        # prepare ollama server
-        subprocess.run(
-            ["bash", f"{current_dir}/scripts/ollama_pull_model.sh", ollama_model],
-            timeout=120,
-            check=True,
-        )
-        client = Client()
-        models = client.list()
+        _prepare_model(name)
+    except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+        if os.environ.get("FLINK_AGENTS_REQUIRE_OLLAMA") == "1":
+            raise
+        pytest.skip(f"Ollama model {name} is unavailable: {exc}")
 
-        model_found = False
-        for model in models["models"]:
-            if model.model == ollama_model:
-                model_found = True
-                break
 
-        if not model_found:
-            client = None  # type: ignore
-    except Exception:
-        client = None  # type: ignore
-
-    return client
+@cache
+def _prepare_model(name: str) -> None:
+    subprocess.run(
+        ["bash", str(current_dir / "scripts/ollama_pull_model.sh"), name],
+        timeout=120,
+        check=True,
+    )
+    if not any(model.model == name for model in Client().list().models):
+        msg = f"Model {name} is missing after pull"
+        raise RuntimeError(msg)
 
 
 def check_result(*, result_dir: Path, ground_truth_dir: Path) -> None:

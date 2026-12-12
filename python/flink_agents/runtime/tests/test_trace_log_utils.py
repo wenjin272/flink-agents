@@ -15,6 +15,8 @@
 #  See the License for the specific language governing permissions and
 # limitations under the License.
 #################################################################################
+"""Tests for the trace assertions used by end-to-end tests."""
+
 import json
 from pathlib import Path
 

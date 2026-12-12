@@ -81,7 +81,7 @@ function run_resource_cross_language_test_in_python {
       return 1
     fi
 
-    cd "$python_dir" && "${UV[@]}" run --no-sync pytest flink_agents -s -k "e2e_tests_resource_cross_language" --reruns 2 --reruns-delay 5
+    cd "$python_dir" && "${UV[@]}" run --no-sync pytest flink_agents/e2e_tests/e2e_tests_resource_cross_language -s --reruns 2 --reruns-delay 5
 }
 
 function run_resource_name_consistency_check {
@@ -96,7 +96,8 @@ function run_resource_name_consistency_check {
 export TOTAL=0
 export PASSED=0
 
-if [[ ! -d "e2e-test/target" ]]; then
+if ! compgen -G "e2e-test/flink-agents-end-to-end-tests-agent-plan-compatibility/target/flink-agents-*.jar" >/dev/null ||
+   ! compgen -G "e2e-test/flink-agents-end-to-end-tests-resource-cross-language/target/*-tests.jar" >/dev/null; then
   echo "Build flink-agents before run e2e tests."
   bash tools/build.sh
 fi
