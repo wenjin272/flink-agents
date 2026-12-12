@@ -183,14 +183,19 @@ public class ReActAgentTest {
                         .addInitialArgument("think", false)
                         .build();
 
+        String question = "How many units of SKU {sku} are in stock?";
+        if (outputSchema instanceof RowTypeInfo) {
+            question +=
+                    " After the tool returns, reply with only a JSON object. For example, if the"
+                            + " quantity is 42, reply with {\"result\":42}.";
+        }
         List<ChatMessage> messages =
                 List.of(
                         new ChatMessage(
                                 MessageRole.SYSTEM,
                                 "Use getStock to look up the available quantity. Return the quantity"
                                         + " from the tool in the result field."),
-                        new ChatMessage(
-                                MessageRole.USER, "How many units of SKU {sku} are in stock?"));
+                        new ChatMessage(MessageRole.USER, question));
         return ReActAgent.builder(chatModelDescriptor)
                 .prompt(Prompt.fromMessages(messages))
                 .outputSchema(outputSchema)

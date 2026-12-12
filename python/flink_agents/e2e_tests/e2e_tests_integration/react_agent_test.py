@@ -78,6 +78,12 @@ def inventory_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def _inventory_agent(output_schema: RowTypeInfo | type[StockResult]) -> ReActAgent:
+    question = "How many units of SKU {sku} are in stock?"
+    if isinstance(output_schema, RowTypeInfo):
+        question += (
+            " After the tool returns, reply with only a JSON object. For example, if the"
+            ' quantity is 42, reply with {"result":42}.'
+        )
     return ReActAgent(
         chat_model=ResourceDescriptor(
             clazz=ResourceName.ChatModel.OLLAMA_SETUP,
@@ -93,9 +99,7 @@ def _inventory_agent(output_schema: RowTypeInfo | type[StockResult]) -> ReActAge
                     "Use get_stock to look up the available quantity. Return the "
                     "quantity from the tool in the result field.",
                 ),
-                ChatMessage.of(
-                    MessageRole.USER, "How many units of SKU {sku} are in stock?"
-                ),
+                ChatMessage.of(MessageRole.USER, question),
             ],
         ),
         output_schema=output_schema,
