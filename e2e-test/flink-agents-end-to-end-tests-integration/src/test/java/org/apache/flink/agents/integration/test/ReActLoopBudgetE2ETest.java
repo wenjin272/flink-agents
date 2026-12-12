@@ -149,15 +149,12 @@ public class ReActLoopBudgetE2ETest {
 
     public static void receive(Event event, RunnerContext ctx) {
         ChatResponseEvent response = ChatResponseEvent.fromEvent(event);
-        ctx.sendEvent(
-                new OutputEvent(
-                        Map.of(
-                                "limit",
-                                response.getUserContext().get("limit"),
-                                "result",
-                                response.isSuccess()
-                                        ? response.getResponse().getText()
-                                        : response.getError())));
+        Map<String, Object> output = new HashMap<>();
+        output.put("limit", response.getUserContext().get("limit"));
+        output.put(
+                "result",
+                response.isSuccess() ? response.getResponse().getText() : response.getError());
+        ctx.sendEvent(new OutputEvent(output));
     }
 
     private static Agent agent() throws Exception {

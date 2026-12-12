@@ -32,6 +32,7 @@ import org.apache.flink.agents.api.resource.ResourceName;
 import org.apache.flink.agents.api.resource.ResourceType;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Embeds each input through the provider selected by the test. */
@@ -85,6 +86,9 @@ public class EmbeddingIntegrationAgent extends Agent {
                 (BaseEmbeddingModelSetup)
                         ctx.getResource("embeddingModel", ResourceType.EMBEDDING_MODEL);
         float[] embedding = model.embed(text).getEmbeddings();
-        ctx.sendEvent(new OutputEvent(Map.of("text", text, "embedding", embedding)));
+        Map<String, Object> output = new HashMap<>();
+        output.put("text", text);
+        output.put("embedding", embedding);
+        ctx.sendEvent(new OutputEvent(output));
     }
 }

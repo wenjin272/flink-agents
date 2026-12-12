@@ -41,6 +41,7 @@ import org.apache.flink.agents.api.resource.ResourceType;
 
 import java.time.Duration;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -227,10 +228,10 @@ public class ChatModelIntegrationAgent extends Agent {
     @Action(EventType.ChatResponseEvent)
     public static void processChatResponse(Event event, RunnerContext ctx) {
         ChatResponseEvent chatResponse = ChatResponseEvent.fromEvent(event);
-        ctx.sendEvent(
-                new OutputEvent(
-                        Map.of(
-                                "prompt", chatResponse.getUserContext().get("prompt"),
-                                "answer", chatResponse.getResponse().getText())));
+        // Flink 1.20's Kryo serializer copies map outputs using put().
+        Map<String, Object> output = new HashMap<>();
+        output.put("prompt", chatResponse.getUserContext().get("prompt"));
+        output.put("answer", chatResponse.getResponse().getText());
+        ctx.sendEvent(new OutputEvent(output));
     }
 }
