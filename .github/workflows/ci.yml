@@ -447,17 +447,16 @@ jobs:
         java-version: [ '21' ]
     steps:
       - uses: actions/checkout@v7
-      # Free disk space to ensure Elasticsearch has sufficient space for indexing operations
-      # This step removes unnecessary pre-installed tools (~30GB) to prevent disk watermark warnings
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
-        with:
-          tool-cache: true
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
+      - name: Sample disk usage without cleanup
+        run: |
+          df -h /
+          nohup bash -c '
+            while true; do
+              echo "$(date -u +%T) $(df -B1 --output=size,used,avail,pcent / | tail -1)"
+              sleep 5
+            done
+          ' </dev/null >"$RUNNER_TEMP/disk-samples" 2>&1 &
+          echo "$!" >"$RUNNER_TEMP/disk-sampler.pid"
       - name: Install java
         uses: actions/setup-java@v6
         with:
@@ -522,6 +521,15 @@ jobs:
           export ES_HOST="http://localhost:9200"
           export MILVUS_URI="http://localhost:19530"
           tools/e2e.sh --skip-build
+      - name: Report disk usage before teardown
+        if: always()
+        run: |
+          kill "$(cat "$RUNNER_TEMP/disk-sampler.pid")" || true
+          echo "UTC total_bytes used_bytes available_bytes use_percent"
+          cat "$RUNNER_TEMP/disk-samples"
+          df -h /
+          curl -fsS --max-time 5 'http://localhost:9200/_cat/allocation?v&bytes=b' || true
+          docker exec flink-agents-elasticsearch du -sh /usr/share/elasticsearch/data || true
       - name: Stop Milvus
         if: always()
         run: docker compose -f tools/docker/milvus/docker-compose.yml down -v
